@@ -1,0 +1,38 @@
+name: Publish Hermes SMS pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Test website rendering
+        run: python3 -m unittest discover -s tests -v
+      - name: Render site
+        env:
+          SMS_REVIEW_NUMBER: ${{ secrets.SMS_REVIEW_NUMBER }}
+        run: python3 scripts/build_site.py
+      - uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: _site
+          retention-days: 1
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5.0.1
